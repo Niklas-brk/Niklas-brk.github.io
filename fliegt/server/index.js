@@ -4,7 +4,8 @@ const sql=async(query,params)=>{
   const r=await fetch(U,{method:'POST',headers:{'Neon-Connection-String':D},body:JSON.stringify({query,params})});
   const j=await r.json();if(!r.ok)throw new Error('db '+j.message);return j.rows;
 };
-let q;const loadQ=()=>q??=fetch('https://niklas-brk.github.io/fliegt/fragen.json').then(r=>r.json()).catch(e=>{q=null;throw e});
+const hol=f=>fetch('https://niklas-brk.github.io/fliegt/'+f).then(r=>r.json());
+let q;const loadQ=()=>q??=Promise.all([hol('fragen.json'),hol('inhalte.json')]).then(([leicht,rest])=>({leicht,...rest})).catch(e=>{q=null;throw e});
 const run=api(sql,loadQ),H={'access-control-allow-origin':'*','cache-control':'no-store','content-type':'application/json'};
 export default {async fetch(req){
   if(req.method!=='POST')return new Response('{"ok":1}',{headers:H});

@@ -1,5 +1,5 @@
 import {act,view,player,fresh,hostOf} from './game.js';
-// sql(text, params) -> rows ; loadQ() -> [[Frage, Antwort], ...]
+// sql(text, params) -> rows ; loadQ() -> alle Fragen und Texte
 export function api(sql,loadQ){
   const AB='ABCDEFGHJKLMNPRSTUVWXYZ',code=()=>Array.from({length:4},()=>AB[Math.random()*AB.length|0]).join('');
   const J=s=>typeof s==='string'?JSON.parse(s):s;
@@ -44,8 +44,8 @@ export function api(sql,loadQ){
       const o=await read(r,b.id),me=auth(o.S,b);await ping(r,me.i);
       return b.v===o.v?{v:o.v,same:1,on:o.on,host:hostOf(o.S,o.on)}:out(o,me);
     }
-    const qs=await loadQ();
-    const o=await change(r,b.id,(S,on)=>act(S,b,auth(S,b),{qs,on,now:Date.now()}));
+    const db=await loadQ();
+    const o=await change(r,b.id,(S,on)=>act(S,b,auth(S,b),{db,on,now:Date.now()}));
     const me=o.S.p.find(p=>p.i===b.id);
     return me?out(o,me):{gone:1};
   };
