@@ -69,3 +69,4 @@ ul.how{margin:0;padding-left:22px;display:grid;gap:4px}
 .op{display:block}.op b{font-size:18px}.gr button{min-height:110px;font:400 26px/1 Lilita,Impact,sans-serif}
 .two button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}button.yes[aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
 h1.q{font-size:clamp(25px,7vw,34px);line-height:1.18}
+.erz{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}.klein{font-size:15px;line-height:1.4}
