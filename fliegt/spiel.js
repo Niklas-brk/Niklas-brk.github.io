@@ -35,7 +35,9 @@ const SP={
 const RO={w:['Werwolf','Wähle nachts mit den anderen Wölfen ein Opfer. Tagsüber: lügen.'],s:['Seherin','Jede Nacht darfst du bei einer Person sehen, ob sie ein Werwolf ist.'],h:['Hexe','Du hast einen Heiltrank und einen Gifttrank, jeden nur einmal.'],j:['Jäger','Wenn du stirbst, nimmst du jemanden mit.'],d:['Dorfbewohner','Finde die Werwölfe und überzeuge die anderen.']};
 const L=a=>{a=a.map((i,k)=>k&&i===V.me?'du':N(i));return a.length>1?a.slice(0,-1).join(', ')+' und '+a[a.length-1]:a[0]||''};
 const trink=(a,m)=>V.cfg.dr&&a.length?`<p class="drink">${a.length===1&&a[0]===V.me?'Du trinkst':L(a)+(a.length>1?' trinken':' trinkt')} einen ${m}</p>`:'';
-const ende=()=>isHost()?'<button class="txt" data-a="stop">Spiel beenden, zurück zur Lobby</button>':'';
+const Z=window.Erzaehler;
+const erz=()=>{if(V.g!=='wolf')return'';const s=Z.stimme(isHost());return Z.stumm()?'<button class="go yes" data-a="ton">Erzähler einschalten</button>':`<div class="erz"><button class="txt" data-a="stimme" data-v="${s==='0'?Z.art():'0'}">${s==='0'?'Erzähler hier anschalten':'Erzähler aus'}</button>${s==='0'?'':'<button class="txt" data-a="nochmal">Nochmal sagen</button>'}</div>`};
+const ende=()=>erz()+(isHost()?'<button class="txt" data-a="stop">Spiel beenden, zurück zur Lobby</button>':'');
 const fehlt=l=>{const m=l.filter(p=>!V.voted.includes(p.i));return`<p class="c"><b>${V.voted.length} von ${l.length} fertig.</b> ${m.length?'Es fehlen: '+m.map(p=>p.i===V.me?'du':E(p.n)).join(', '):''}</p>${isHost()&&V.voted.length?'<button class="txt" data-a="tally">Nicht länger warten</button>':''}`};
 const liste=(l,o)=>`<div class="list">${l.map(p=>`<button class="pl" data-a="${o.a||'vote'}" data-v="${p.i}" aria-pressed="${(o.m===undefined?V.mine:o.m)===p.i}" ${o.zu||(!o.ich&&p.i===V.me)?'disabled':''}>${bird(p,'ok')}<span><b>${E(p.n)}${p.i===V.me?' (du)':''}</b>${o.sub?o.sub(p):''}</span><span></span></button>`).join('')}</div>`;
 const stimmen=v=>{const by={};Object.entries(v).forEach(([a,b])=>(by[b]=by[b]||[]).push(a));const e=Object.entries(by).sort((a,b)=>b[1].length-a[1].length),m=e.length?e[0][1].length:1;
@@ -58,7 +60,8 @@ const S={
     <div class="list">${V.p.map(p=>`<div class="pl kl ${on.includes(p.i)?'':'off'}">${bird(p,p.i===V.me?'yo':'ok')}<span><b>${E(p.n)}${p.i===V.me?' (du)':''}</b></span>${p.i===V.host?'<span class="tag">Host</span>':h?`<button class="txt" data-a="kick" data-v="${p.i}" aria-label="${E(p.n)} entfernen">Raus</button>`:'<span></span>'}</div>`).join('')}</div>
     <h2>${h?'Was spielt ihr?':'Gespielt wird'}</h2>
     <div class="wahl">${Object.entries(SP).filter(([k])=>h||k===V.g).map(([k,x])=>`<button data-a="cfg" data-k="g" data-v="${k}" aria-pressed="${k===V.g}" ${h?'':'disabled'}><b>${x[0]}</b><small>${x[2]}</small></button>`).join('')}</div>
-    <div class="set">${opt?opt():''}<span>Trinkspiel</span>${seg('dr',[[0,'Aus'],[1,'An']])}</div>
+    <div class="set">${opt?opt():''}<span>Trinkspiel</span>${seg('dr',[[0,'Aus'],[1,'An']])}${V.g==='wolf'?`<span>Erzähler auf diesem Handy</span><div class="seg">${[['0','Aus'],['m','Er'],['w','Sie']].map(([v,t])=>`<button data-a="stimme" data-v="${v}" data-p="1" aria-pressed="${Z.stimme(h)===v}">${t}</button>`).join('')}</div>`:''}</div>
+    ${V.g==='wolf'?'<p class="klein">Der Erzähler spricht laut durch Nacht und Tag. Am besten läuft er nur auf einem Handy, Lautstärke hoch. „Er“ oder „Sie“ antippen zum Probehören.</p>':''}
     ${V.cfg.dr?`<p class="drink">${g[3]}<small>Ob Schnaps, Saft oder Wasser entscheidet jeder selbst.</small></p>`:''}
     ${h?`<button class="go" data-a="start" ${n<g[1]?'disabled':''}>${n<g[1]?`Dafür braucht ihr ${g[1]} Leute`:g[0]+' starten'}</button>`:`<p class="c">${E(P(V.host).n)} wählt das Spiel und startet, sobald alle da sind.</p>`}<p class="err" id="gerr" role="alert"></p>`;
   },
@@ -206,7 +209,8 @@ const S={
 function render(){
   if(!S[V.ph]){if(!sessionStorage.ddf){sessionStorage.ddf=1;location.reload()}return}
   const {left,...rest}=V;delete rest.v;delete rest.on;
-  const nk=JSON.stringify([rest,offen,gift,V.ph==='lobby'||V.ph==='vote'?[...on].sort():0]);
+  Z.zeige(V);if(V.g==='wolf'&&V.ph==='lobby')Z.laden(Z.stimme(isHost()));
+  const nk=JSON.stringify([rest,offen,gift,Z.stimme(isHost()),Z.stumm(),V.ph==='lobby'||V.ph==='vote'?[...on].sort():0]);
   if(nk===key)return;
   // Tastatur am iPhone nicht zuklappen, solange jemand tippt
   if(V.k===lastK&&document.activeElement&&document.activeElement.id==='ans'&&!V.typed&&V.mine===undefined)return;
@@ -241,7 +245,7 @@ async function send(b){
   busy=false;poll();
 }
 function home(msg){
-  clearTimeout(tm);clearInterval(bar);me=null;V=null;key='';lastK=-1;on=[];store.set('ddf-online',null);
+  Z.zeige({g:''});clearTimeout(tm);clearInterval(bar);me=null;V=null;key='';lastK=-1;on=[];store.set('ddf-online',null);
   $('game').classList.add('hid');$('game').innerHTML='';$('home').classList.remove('hid');$('err').textContent=msg||'';$('net').classList.add('hid');invite('');
 }
 function invite(r){
@@ -270,6 +274,10 @@ $('game').addEventListener('submit',e=>{e.preventDefault();const a=$('ans').valu
 $('game').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;awake();
   const a=b.dataset.a,v=b.dataset.v;
+  if(a==='stimme'){Z.setze(v,b.dataset.p);return render()}
+  if(a==='nochmal')return Z.nochmal();
+  if(V&&V.g==='wolf'&&Z.stimme(isHost())!=='0')Z.tippen();
+  if(a==='ton')return render();
   if(a==='copy'){const ok=()=>{b.textContent='Kopiert'},no=()=>{b.textContent=link()};try{navigator.clipboard.writeText(link()).then(ok,no)}catch(x){no()}return}
   if(a==='zeig'){offen=!offen;return render()}
   if(a==='heil'||a==='gift'){const n=a==='heil'?'heil':v;gift=gift===n?'':n;return render()}
@@ -285,6 +293,7 @@ $('game').addEventListener('click',e=>{
   send({op:a});
 });
 for(const ev of['visibilitychange','pageshow','online','focus'])(ev==='visibilitychange'?document:window).addEventListener(ev,()=>{if(!document.hidden&&me){awake();poll()}});
+Z.beiAenderung(()=>{if(V)render()});
 $('name').value=store.get('ddf-name')||'';
 const r=(new URLSearchParams(location.search).get('r')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4),old=store.get('ddf-online');
 if(old&&old.tok&&(!r||r===old.room)){me=old;poll()}else invite(r.length===4?r:'');
